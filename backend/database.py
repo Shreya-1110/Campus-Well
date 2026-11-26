@@ -1,13 +1,41 @@
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:5432/campuswell"
-engine = create_engine(DATABASE_URL)
+
+# Load environment variables from backend/.env
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+# Get Supabase database URL
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL not found. Please check your backend/.env file."
+    )
+
+# Create database engine
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    connect_args={"sslmode": "require"}
+)
+
+# Create database session
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
     bind=engine
 )
+
+# Base class for database models
 Base = declarative_base()
+
+
+# Database dependency for FastAPI routes
 def get_db():
     db = SessionLocal()
     try:
